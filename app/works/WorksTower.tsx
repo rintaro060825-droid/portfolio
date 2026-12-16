@@ -15,7 +15,7 @@ function slotOffset(index: number, total: number) {
   return inLayer === 1 ? 0 : (index % PER_LAYER) - 1;
 }
 
-// A tower of numbered wooden blocks, one per work, with 1 at the bottom.
+// A tower of numbered glass blocks, one per work, with 1 at the bottom.
 // Layers alternate direction, so numbers face left and right in turn.
 export default function WorksTower({
   works,
@@ -34,7 +34,7 @@ export default function WorksTower({
       }
     >
       <div className={styles.scene}>
-        <div aria-hidden className={styles.shadow} />
+        <div aria-hidden className={styles.contact} />
         {works.map((work, index) => {
           const layer = Math.floor(index / PER_LAYER);
           const turned = layer % 2 === 1;
@@ -55,12 +55,19 @@ export default function WorksTower({
                   "--slot": slotOffset(index, works.length),
                   "--turn": turned ? "-90deg" : "0deg",
                   "--side": turned ? "90deg" : "-90deg",
+                  // Shadows all fall the same way on the floor, so turned
+                  // blocks need the direction turned back
+                  "--cast-x": 0.5,
+                  "--cast-z": turned ? -0.5 : 0.5,
                   "--rest": sticksOut ? 0.8 : uneven * 0.08,
-                  "--tint": `${((index * 11) % 7) * 9}%`,
+                  "--frost": 0.42 + ((index * 11) % 7) * 0.04,
                   "--slide": `${SLIDE_DURATION}ms`,
                 } as CSSProperties
               }
             >
+              <div aria-hidden className={styles.shadow} />
+              <div aria-hidden className={styles.bottom} />
+              <div aria-hidden className={styles.back} />
               <div
                 aria-hidden
                 className={`${styles.side} ${turned ? styles.right : ""}`}
