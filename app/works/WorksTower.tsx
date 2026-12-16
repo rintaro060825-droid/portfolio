@@ -35,8 +35,8 @@ function blockAt(index: number, total: number) {
   };
 }
 
-// A tower of numbered glass blocks, one per work, with 1 at the bottom.
-// Layers alternate direction, so numbers face left and right in turn.
+// A tower of glass blocks, one per work, the first at the bottom.
+// Layers alternate direction, so block ends face left and right in turn.
 // The blocks on the page handle clicks, focus and movement; a canvas draws them.
 export default function WorksTower({
   works,
@@ -100,7 +100,7 @@ export default function WorksTower({
           const { layer, slot, turned, color } = blockAt(index, total);
           // Fixed per block, so the tower looks hand-stacked but never changes
           const uneven = ((index * 7) % 5) / 5;
-          // Blocks 4, 15, ... are on the far edge, where they hide no other number
+          // Blocks 4, 15, ... are on the far edge, where they hide no other block
           const sticksOut = index % 11 === 3;
 
           return (
@@ -140,9 +140,7 @@ export default function WorksTower({
                 type="button"
                 aria-label={`${index + 1}: ${work.title}`}
                 className={`${styles.end} ${turned ? "" : styles.right}`}
-              >
-                {index + 1}
-              </button>
+              />
             </div>
           );
         })}

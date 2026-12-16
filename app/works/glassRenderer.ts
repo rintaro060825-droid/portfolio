@@ -1,8 +1,6 @@
 import { DISPLAY, VERTEX, trace } from "./glassShader";
 
 const SAMPLES = 96; // frames averaged into the finished, still picture
-const NUMBER_COLUMNS = 8;
-const CELL = { width: 256, height: 154 };
 
 export type GlassBlock = {
   element: HTMLElement;
@@ -11,34 +9,6 @@ export type GlassBlock = {
   turned: boolean;
   color: number;
 };
-
-function numberTexture(gl: WebGL2RenderingContext, count: number) {
-  const rows = Math.ceil(count / NUMBER_COLUMNS);
-  const canvas = document.createElement("canvas");
-  canvas.width = NUMBER_COLUMNS * CELL.width;
-  canvas.height = rows * CELL.height;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#fff";
-  ctx.font = `600 ${CELL.height * 0.68}px Arial, Helvetica, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  for (let i = 0; i < count; i++) {
-    ctx.fillText(
-      String(i + 1),
-      ((i % NUMBER_COLUMNS) + 0.5) * CELL.width,
-      (Math.floor(i / NUMBER_COLUMNS) + 0.745) * CELL.height,
-    );
-  }
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  return { texture, rows };
-}
 
 function createProgram(gl: WebGL2RenderingContext, fragment: string) {
   const program = gl.createProgram();
@@ -82,7 +52,6 @@ export function createGlassRenderer(
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const tracer = createProgram(gl, trace(blocks.length));
   const display = createProgram(gl, DISPLAY);
-  const numbers = numberTexture(gl, blocks.length);
   const image = gl.createTexture();
   const framebuffer = gl.createFramebuffer();
   const vao = gl.createVertexArray();
@@ -178,10 +147,6 @@ export function createGlassRenderer(
     gl.bindVertexArray(vao);
     gl.viewport(0, 0, width, height);
     gl.useProgram(tracer);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, numbers.texture);
-    gl.uniform1i(uniform("uNumbers"), 0);
-    gl.uniform1f(uniform("uRows"), numbers.rows);
     gl.uniform1i(uniform("uCount"), blocks.length);
     gl.uniform1i(uniform("uBounces"), 16);
     gl.uniform1i(uniform("uShadowRays"), 3);
@@ -247,7 +212,6 @@ export function createGlassRenderer(
       canvas.removeEventListener("webglcontextlost", onLost);
       gl.deleteProgram(tracer);
       gl.deleteProgram(display);
-      gl.deleteTexture(numbers.texture);
       gl.deleteTexture(image);
       gl.deleteFramebuffer(framebuffer);
       gl.deleteVertexArray(vao);

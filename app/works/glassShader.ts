@@ -41,8 +41,6 @@ uniform float uBase;          // tower base below the stage's centre, in units
 uniform vec3 uBoundsMin;
 uniform vec3 uBoundsMax;
 uniform uint uFrame;
-uniform sampler2D uNumbers;   // 8 columns of numbers
-uniform float uRows;
 out vec4 fragColor;
 
 const float IOR = 1.5;
@@ -183,17 +181,6 @@ vec3 backdrop(vec3 ro, vec3 rd) {
     + pool(p) * vec3(1.25, 1.3, 1.35) * through(p + vec3(0.0, 1e-3, 0.0), LIGHT);
 }
 
-// The number sandblasted into the end of a block: x sharp, y blurred
-vec2 etched(int i, vec3 p, vec3 flatN) {
-  vec3 q = p - uBlocks[i].xyz;
-  bool turned = uBlocks[i].w > 0.5;
-  if (turned ? flatN.x > -0.5 : flatN.z < 0.5) return vec2(0.0);
-  vec2 uv = vec2(turned ? q.z / 0.98 : q.x / 0.98, -q.y / 0.59) + 0.5;
-  vec2 cell = vec2(i % 8, i / 8), grid = vec2(8.0, uRows);
-  return vec2(textureLod(uNumbers, (cell + clamp(uv, 0.01, 0.99)) / grid, 0.0).r,
-              textureLod(uNumbers, (cell + clamp(uv - vec2(0.015, 0.035), 0.04, 0.96)) / grid, 3.0).r);
-}
-
 vec3 glass(vec3 ro, vec3 rd, int id, float t) {
   vec3 L = vec3(0.0), thr = vec3(1.0);
   bool inside = false;
@@ -204,9 +191,6 @@ vec3 glass(vec3 ro, vec3 rd, int id, float t) {
       vec3 p = ro + rd * t, f, n;
       normals(id, p, f, n);
       if (dot(n, rd) > -0.02) n = f;
-      vec2 e = etched(id, p, f);
-      L += thr * e.x * vec3(0.93, 0.95, 0.97) * 0.95;
-      thr *= (1.0 - e.x * 0.95) * (1.0 - 0.55 * e.y * (1.0 - e.x));
       float F = fresnel(-dot(n, rd));
       vec3 r = reflect(rd, n);
       bool blocked = through(p + f * 1e-3, r).b < 0.9;
@@ -225,9 +209,6 @@ vec3 glass(vec3 ro, vec3 rd, int id, float t) {
       // Light scattered within the glass keeps deep colour from going black
       L += thr * tint(id) * 0.1 * (1.0 - exp(-b * 0.6));
       thr *= exp(-absorb(id) * b);
-      float e = etched(id, p, f).x;
-      L += thr * e * 0.5;
-      thr *= 1.0 - e * 0.7;
       vec3 o = refract(rd, -n, IOR);
       if (dot(o, o) < 0.5 || dot(o, f) <= 0.0) {
         rd = normalize(reflect(rd, f));
