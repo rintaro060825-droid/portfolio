@@ -24,3 +24,10 @@ body {
     opacity: 0;
   }
 }
+
+/* Works tower: how far a block is pulled out. Registered so it can animate. */
+@property --out {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}

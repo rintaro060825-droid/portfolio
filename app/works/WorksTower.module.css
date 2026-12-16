@@ -1,10 +1,43 @@
 /* Every length is a multiple of --u, the width of one block. Blocks are
    1 wide x 0.6 high x 3 long, so three side by side make a square layer. */
 .stage {
-  --u: clamp(54px, min(15vw, 12vh), 116px);
+  --u: clamp(54px, min(15vw, 10.8vh), 116px);
   position: relative;
-  height: calc(var(--u) * (var(--layers) * 0.6 + 2.2));
+  height: calc(var(--u) * var(--height));
   perspective: calc(var(--u) * 22);
+}
+
+/* The ray-traced picture. It reaches past the stage to leave room for shadows
+   and blocks sliding out. */
+.canvas {
+  position: absolute;
+  top: -2rem;
+  left: 50%;
+  width: 100vw;
+  height: calc(100% + 6rem);
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 500ms;
+  pointer-events: none;
+}
+
+.stage[data-render="glass"] .canvas {
+  opacity: 1;
+}
+
+/* Until the picture is up, and under it, the CSS blocks are invisible but still
+   take clicks. They are only seen where WebGL is missing (data-render="css"). */
+.stage:not([data-render="css"])
+  :is(.contact, .shadow, .back, .side, .top, .bottom) {
+  opacity: 0;
+}
+
+.stage:not([data-render="css"]) .end {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: transparent;
+  text-shadow: none;
 }
 
 .scene,
@@ -16,7 +49,7 @@
 /* Origin: the centre of the tower's base */
 .scene {
   left: 50%;
-  bottom: calc(var(--u) * 1.1);
+  bottom: calc(var(--u) * var(--base));
   transform: rotateX(-16deg) rotateY(40deg);
 }
 
@@ -36,15 +69,15 @@
    when the block slides. Light comes from the upper left: the higher the
    block, the further its shadow is thrown and the softer it gets. */
 .shadow {
-  --height: calc(var(--layer) * 0.6 + 0.3);
+  --lift: calc(var(--layer) * 0.6 + 0.3);
   position: absolute;
   width: calc(var(--u) * 1.02);
   height: calc(var(--u) * 3);
   transform: translate(-50%, -50%)
     translate3d(
-      calc(var(--u) * var(--height) * var(--cast-x)),
-      calc(var(--u) * (var(--height) + 0.02)),
-      calc(var(--u) * var(--height) * var(--cast-z))
+      calc(var(--u) * var(--lift) * var(--cast-x)),
+      calc(var(--u) * (var(--lift) + 0.02)),
+      calc(var(--u) * var(--lift) * var(--cast-z))
     )
     rotateX(90deg);
   background: rgb(0 8 26 / 0.2);
@@ -61,7 +94,7 @@
       0,
       calc(var(--u) * var(--out))
     );
-  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: --out 350ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 
@@ -72,7 +105,7 @@
 
 .block[data-pulled] {
   --out: 2.8;
-  transition: transform var(--slide) cubic-bezier(0.5, 0, 0.2, 1);
+  transition: --out var(--slide) cubic-bezier(0.5, 0, 0.2, 1);
 }
 
 /* Glass: every face is see-through, so the far faces show through the near
@@ -108,7 +141,7 @@
       rgb(255 255 255 / 0.08) 34% 62%,
       rgb(255 255 255 / 0.2) 100%
     ),
-    rgb(38 104 148 / var(--frost));
+    rgb(from var(--glass) r g b / var(--frost));
   color: #fff;
   font: 500 calc(var(--u) * 0.4) / 1 Arial, Helvetica, sans-serif;
   text-shadow:
@@ -144,8 +177,8 @@
     /* Shade gathering under the block above */
     linear-gradient(
       rgb(0 22 50 / 0.35),
-      rgb(150 220 245 / 0.1) 45%,
-      rgb(200 240 255 / 0.2)
+      rgb(from var(--glass) r g b / 0.4) 45%,
+      rgb(from var(--glass) r g b / 0.5)
     );
 }
 
