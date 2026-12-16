@@ -9,13 +9,32 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-/** Shows the accumulated picture, with a little dither against banding */
+/**
+ * Shows the accumulated picture, with a little dither against banding. While
+ * the picture is young its floor is grainy, so that is smoothed by `uBlur` px.
+ */
 export const DISPLAY = `#version 300 es
 precision highp float;
 uniform sampler2D uImage;
+uniform float uBlur;
 out vec4 color;
 void main() {
-  vec4 c = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0);
+  ivec2 at = ivec2(gl_FragCoord.xy), last = textureSize(uImage, 0) - 1;
+  vec4 c = texelFetch(uImage, at, 0);
+  // Only the blocks are opaque: the floor's alpha stays below 0.8
+  if (c.a < 0.81 && uBlur > 0.5) {
+    float weight = 1.0;
+    for (int i = 1; i < 32; i++) {
+      float r = sqrt(float(i) / 32.0) * uBlur, a = float(i) * 2.3999632;
+      ivec2 q = clamp(at + ivec2(round(vec2(cos(a), sin(a)) * r)), ivec2(0), last);
+      vec4 s = texelFetch(uImage, q, 0);
+      if (s.a < 0.81) {
+        c += s;
+        weight += 1.0;
+      }
+    }
+    c /= weight;
+  }
   float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   c += (n - 0.5) / 255.0 * step(0.002, c.a + c.r + c.g + c.b);
   c = clamp(c, 0.0, 1.0);
@@ -234,7 +253,10 @@ vec3 display(vec3 c) {
 void main() {
   seed = uint(gl_FragCoord.x) * 1973u + uint(gl_FragCoord.y) * 9277u + uFrame * 26699u;
   rnd(); rnd();
-  vec2 px = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) + vec2(rnd(), rnd()) - 0.5;
+  // Every pixel shifts alike, evenly spread over the passes: smooth edges
+  // from the first few, without grain on the glass
+  vec2 shift = fract(float(uFrame) * vec2(0.7548777, 0.5698403)) - 0.5;
+  vec2 px = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) + shift;
 
   // perspective: 22 units; rotateX(-16deg) rotateY(40deg), undone
   vec2 s = (px - uCenter) / uUnit;

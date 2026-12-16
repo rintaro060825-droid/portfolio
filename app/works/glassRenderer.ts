@@ -28,7 +28,7 @@ function createProgram(gl: WebGL2RenderingContext, fragment: string) {
 
 /**
  * Draws the tower into `canvas`. Positions come from each block's `--out`,
- * which CSS animates. Frames are only drawn after `wake()`: at low resolution
+ * which CSS animates. Frames are only drawn after `wake()`: a few passes each
  * while something moves, then sharpening until the still picture is finished.
  * Returns null where the browser can't do it.
  */
@@ -52,6 +52,7 @@ export function createGlassRenderer(
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const tracer = createProgram(gl, trace(blocks.length));
   const display = createProgram(gl, DISPLAY);
+  const blur = gl.getUniformLocation(display, "uBlur");
   const image = gl.createTexture();
   const framebuffer = gl.createFramebuffer();
   const vao = gl.createVertexArray();
@@ -62,7 +63,6 @@ export function createGlassRenderer(
     return uniforms.get(name)!;
   };
 
-  let frame = 0;
   let request = 0;
   let sample = 0;
   let ready = false;
@@ -106,7 +106,7 @@ export function createGlassRenderer(
       ready && nextOuts.some((out, i) => Math.abs(out - outs[i]) > 1e-4);
     outs = nextOuts;
 
-    const ratio = moving ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const box = canvas.getBoundingClientRect();
     const stageBox = stage.getBoundingClientRect();
     const width = Math.max(1, Math.round(box.width * ratio));
@@ -168,10 +168,12 @@ export function createGlassRenderer(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
     // A picture starting over gets a few passes at once, to hide the grain
-    const passes = sample === 0 ? 3 : 1;
+    const passes = sample === 0 ? 2 : 1;
     for (let i = 0; i < passes; i++) {
       sample += 1;
-      gl.uniform1ui(uniform("uFrame"), ++frame);
+      // Same grain every time the picture starts over, or it would flicker
+      // while a block moves
+      gl.uniform1ui(uniform("uFrame"), sample);
       gl.blendColor(0, 0, 0, 1 / sample);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -179,6 +181,7 @@ export function createGlassRenderer(
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.useProgram(display);
+    gl.uniform1f(blur, (8 * ratio) / Math.sqrt(sample));
     gl.bindTexture(gl.TEXTURE_2D, image);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
