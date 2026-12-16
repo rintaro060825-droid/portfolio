@@ -84,7 +84,7 @@
 }
 
 .block {
-  --out: var(--rest);
+  --out: 0;
   transform: translateY(calc(var(--u) * -0.6 * (var(--layer) + 0.5)))
     rotateY(var(--turn))
     translate3d(
@@ -98,7 +98,7 @@
 
 .block:hover,
 .block:has(:focus-visible) {
-  --out: calc(var(--rest) + 0.3);
+  --out: 0.3;
 }
 
 .block[data-pulled] {

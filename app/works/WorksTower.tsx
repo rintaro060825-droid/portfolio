@@ -98,10 +98,6 @@ export default function WorksTower({
         <div aria-hidden className={styles.contact} />
         {works.map((work, index) => {
           const { layer, slot, turned, color } = blockAt(index, total);
-          // Fixed per block, so the tower looks hand-stacked but never changes
-          const uneven = ((index * 7) % 5) / 5;
-          // Blocks 4, 15, ... are on the far edge, where they hide no other block
-          const sticksOut = index % 11 === 3;
 
           return (
             <div
@@ -121,7 +117,6 @@ export default function WorksTower({
                   // blocks need the direction turned back
                   "--cast-x": 0.5,
                   "--cast-z": turned ? -0.5 : 0.5,
-                  "--rest": sticksOut ? 0.8 : uneven * 0.08,
                   "--frost": 0.42 + ((index * 11) % 7) * 0.04,
                   "--slide": `${SLIDE_DURATION}ms`,
                 } as CSSProperties
