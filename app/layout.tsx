@@ -4,9 +4,17 @@ import BackgroundVideo from "@/components/BackgroundVideo";
 import { ADOBE_KIT_ID, ADOBE_FONT_FAMILY, adobeFontEnabled } from "@/lib/fonts";
 import "./globals.css";
 
+const title = "Rintaro Toda";
+const description =
+  "Photography, retouching, video and design by Rintaro Toda.";
+
+// Link previews on social media use app/opengraph-image.png
 export const metadata: Metadata = {
-  title: "Rintaro Toda",
-  description: "Photo · Retouch · Logo",
+  metadataBase: new URL("https://portfolio-rintaro1.vercel.app"),
+  title,
+  description,
+  openGraph: { title, description, siteName: title, type: "website" },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
