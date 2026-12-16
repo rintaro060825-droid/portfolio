@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import WorksTower, { SLIDE_DURATION } from "./WorksTower";
 
 type Category = "video" | "retouch" | "logo";
 
@@ -15,10 +16,6 @@ export type Work = {
 
 // Minimum horizontal travel, in px, for a touch to count as a swipe
 const SWIPE_THRESHOLD = 50;
-
-// A photo this close to 1:1 gets a thin dark grey border; any other shape is
-// fitted whole, leaving dark grey only above and below or at the sides.
-const SQUARE_TOLERANCE = 0.02;
 
 // Dragging a full-size photo cuts it into vertical strips that each bob up and
 // down on their own random wave as the drag moves, then snap back on release.
@@ -102,7 +99,19 @@ export default function WorksGallery({ works }: { works: Work[] }) {
   const dragged = useRef(false);
   const [dragX, setDragX] = useState(0);
   const [settling, setSettling] = useState(false);
-  const [squares, setSquares] = useState<Record<string, boolean>>({});
+  // The viewer waits for the block to slide out; until then it is mounted but
+  // invisible, so the photo is already loading
+  const [viewing, setViewing] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = window.setTimeout(
+      () => setViewing(true),
+      reduce.matches ? 0 : SLIDE_DURATION,
+    );
+    return () => clearTimeout(timer);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!settling) return;
@@ -110,14 +119,10 @@ export default function WorksGallery({ works }: { works: Work[] }) {
     return () => clearTimeout(timer);
   }, [settling]);
 
-  const measure = (src: string, width: number, height: number) => {
-    if (!width || !height) return;
-    if (Math.abs(width / height - 1) <= SQUARE_TOLERANCE) {
-      setSquares((prev) => (prev[src] ? prev : { ...prev, [src]: true }));
-    }
+  const close = () => {
+    setSelectedIndex(null);
+    setViewing(false);
   };
-
-  const close = () => setSelectedIndex(null);
   // Wraps around at either end
   const step = (delta: number) =>
     setSelectedIndex((i) =>
@@ -133,81 +138,23 @@ export default function WorksGallery({ works }: { works: Work[] }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // step and close only call setSelectedIndex, so they never go stale
+    // step and close only call state setters, so they never go stale
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   return (
     <>
-      <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-3">
-        {works.map((work, index) => (
-          <figure key={work.src} className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedIndex(index)}
-              className={`group relative aspect-square overflow-hidden bg-[#333338] shadow-lg ${
-                squares[work.src] ? "p-[4%]" : ""
-              }`}
-            >
-              <div className="relative h-full w-full">
-                {work.category === "video" ? (
-                  <>
-                    <video
-                      src={work.src}
-                      poster={work.poster}
-                      aria-label={work.title}
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                      onMouseEnter={(e) =>
-                        e.currentTarget.play().catch(() => {})
-                      }
-                      onMouseLeave={(e) => e.currentTarget.pause()}
-                      onLoadedMetadata={(e) =>
-                        measure(
-                          work.src,
-                          e.currentTarget.videoWidth,
-                          e.currentTarget.videoHeight,
-                        )
-                      }
-                      className="absolute inset-0 h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-xs text-white"
-                    >
-                      ▶
-                    </span>
-                  </>
-                ) : (
-                  <Image
-                    src={work.src}
-                    alt={work.title}
-                    fill
-                    onLoad={(e) =>
-                      measure(
-                        work.src,
-                        e.currentTarget.naturalWidth,
-                        e.currentTarget.naturalHeight,
-                      )
-                    }
-                    className="object-contain transition-transform duration-300 group-hover:scale-105"
-                    sizes="(min-width: 1024px) 33vw, 50vw"
-                  />
-                )}
-              </div>
-            </button>
-            <figcaption className="text-sm tracking-wide text-white/70">
-              {work.title}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+      <WorksTower
+        works={works}
+        pulledIndex={selectedIndex}
+        onPull={setSelectedIndex}
+      />
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex touch-none flex-col items-center justify-center gap-3 bg-black/90 p-6 select-none"
+          className={`fixed inset-0 z-50 flex touch-none flex-col items-center justify-center gap-3 bg-black/90 p-6 transition-opacity duration-300 select-none ${
+            viewing ? "" : "pointer-events-none opacity-0"
+          }`}
           onClick={() => {
             if (dragged.current) dragged.current = false;
             else close();
@@ -263,12 +210,12 @@ export default function WorksGallery({ works }: { works: Work[] }) {
           </button>
           {selected.category === "video" ? (
             <video
-              key={selected.src}
+              key={`${selected.src}-${viewing}`}
               src={selected.src}
               poster={selected.poster}
               aria-label={selected.title}
               controls
-              autoPlay
+              autoPlay={viewing}
               playsInline
               onClick={(e) => e.stopPropagation()}
               className="max-h-[calc(100%-2rem)] max-w-full"

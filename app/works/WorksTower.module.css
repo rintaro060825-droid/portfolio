@@ -1,0 +1,117 @@
+/* Every length is a multiple of --u, the width of one block. Blocks are
+   1 wide x 0.6 high x 3 long, so three side by side make a square layer. */
+.stage {
+  --u: clamp(54px, min(15vw, 12vh), 116px);
+  position: relative;
+  height: calc(var(--u) * (var(--layers) * 0.6 + 2.2));
+  perspective: calc(var(--u) * 22);
+}
+
+.scene,
+.block {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+/* Origin: the centre of the tower's base */
+.scene {
+  left: 50%;
+  bottom: calc(var(--u) * 1.1);
+  transform: rotateX(-16deg) rotateY(40deg);
+}
+
+.shadow {
+  position: absolute;
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 5);
+  transform: translate(-50%, -50%) rotateX(90deg);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55) 45%, transparent);
+  pointer-events: none;
+}
+
+.block {
+  --out: var(--rest);
+  transform: translateY(calc(var(--u) * -0.6 * (var(--layer) + 0.5)))
+    rotateY(var(--turn))
+    translate3d(
+      calc(var(--u) * var(--slot)),
+      0,
+      calc(var(--u) * var(--out))
+    );
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.block:hover,
+.block:has(:focus-visible) {
+  --out: calc(var(--rest) + 0.3);
+}
+
+.block[data-pulled] {
+  --out: 2.8;
+  transition: transform var(--slide) cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.end,
+.side,
+.top {
+  position: absolute;
+  display: block;
+  backface-visibility: hidden;
+  background-color: color-mix(in srgb, #f3e2c0, #d9b98a var(--tint));
+  box-shadow: inset 0 0 calc(var(--u) * 0.04) rgb(110 70 25 / 0.55);
+}
+
+.end {
+  width: calc(var(--u) * 0.98);
+  height: calc(var(--u) * 0.59);
+  transform: translate(-50%, -50%) translateZ(calc(var(--u) * 1.49));
+  color: #8a5526;
+  font: 500 calc(var(--u) * 0.4) / 1 Arial, Helvetica, sans-serif;
+  cursor: pointer;
+}
+
+.end:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: -3px;
+}
+
+.side {
+  width: calc(var(--u) * 2.98);
+  height: calc(var(--u) * 0.59);
+  transform: translate(-50%, -50%) rotateY(var(--side))
+    translateZ(calc(var(--u) * 0.49));
+  background-image: repeating-linear-gradient(
+    1deg,
+    transparent 0 5px,
+    rgb(150 100 45 / 0.1) 6px 7px,
+    transparent 8px 11px
+  );
+}
+
+.top {
+  width: calc(var(--u) * 0.98);
+  height: calc(var(--u) * 2.98);
+  transform: translate(-50%, -50%) rotateX(90deg)
+    translateZ(calc(var(--u) * 0.295));
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)),
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 6px,
+      rgb(150 100 45 / 0.12) 7px 8px,
+      transparent 9px 14px
+    );
+}
+
+/* Light comes from the left, so faces turned to the right are darker */
+.right {
+  filter: brightness(0.84);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block,
+  .block[data-pulled] {
+    transition: none;
+  }
+}
